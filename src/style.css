@@ -1,0 +1,37 @@
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+body {
+  font-family: 'Roboto', sans-serif;
+  background-color: #f5f5f5;
+}
+
+.completed-habit {
+  text-decoration: line-through;
+  opacity: 0.7;
+}
+
+.fade-enter-active,
+.fade-leave-active {
+  transition: opacity 0.3s ease;
+}
+
+.fade-enter-from,
+.fade-leave-to {
+  opacity: 0;
+}
+
+.habit-card {
+  transition: all 0.2s ease;
+}
+
+.habit-card:hover {
+  transform: translateX(4px);
+}
+
+.border-b-sm {
+  border-bottom: 1px solid rgba(0, 0, 0, 0.12);
+}
