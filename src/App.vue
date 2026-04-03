@@ -1,7 +1,6 @@
 <template>
   <v-app>
-    <!-- Navigation Bar -->
-    <v-app-bar color="primary" elevation="3">
+    <v-app-bar :color="appBarColor" elevation="3">
       <v-container class="d-flex align-center">
         <v-app-bar-title class="text-white text-truncate">
           <v-icon icon="mdi-checkbox-marked-circle-outline" class="mr-2"></v-icon>
@@ -9,7 +8,7 @@
         </v-app-bar-title>
         
         <v-spacer></v-spacer>
-
+        
         <div class="nav-desktop">
           <v-btn 
             :to="{ name: 'home' }" 
@@ -31,7 +30,7 @@
             Настройки
           </v-btn>
         </div>
-
+        
         <div class="nav-mobile">
           <v-btn 
             :to="{ name: 'home' }" 
@@ -52,7 +51,7 @@
       </v-container>
     </v-app-bar>
 
-    <v-main class="bg-grey-lighten-4">
+    <v-main :class="mainBgClass">
       <v-container fluid style="min-height: calc(100vh - 64px);">
         <router-view />
       </v-container>
@@ -61,13 +60,17 @@
 </template>
 
 <script setup>
-import { onMounted } from 'vue'
-import { useRouter } from 'vue-router'
+import { computed } from 'vue'
+import { useTheme } from 'vuetify'
 
-const router = useRouter()
+const theme = useTheme()
 
-onMounted(() => {
-  console.log('App mounted')
+const appBarColor = computed(() => {
+  return theme.global.name.value === 'dark' ? '#1E1E1E' : 'primary'
+})
+
+const mainBgClass = computed(() => {
+  return theme.global.name.value === 'dark' ? 'bg-grey-darken-4' : 'bg-grey-lighten-4'
 })
 </script>
 

@@ -2,17 +2,54 @@
   <v-row justify="center">
     <v-col cols="12" md="8" lg="6">
       
-      <!-- Settings Header -->
       <v-card class="mb-6 mt-4" elevation="3" rounded="xl">
         <v-card-item class="bg-primary">
           <v-card-title class="text-h4 text-white text-center py-4">
-            <v-icon icon="mdi-cog" size="36" color="white" class="mr-2"></v-icon>
             Настройки
           </v-card-title>
         </v-card-item>
       </v-card>
 
-      <!-- Data Management -->
+      <v-card rounded="xl" elevation="2" class="mb-6">
+        <v-card-title class="pa-4">
+          <v-icon icon="mdi-palette" class="mr-2"></v-icon>
+          Внешний вид
+        </v-card-title>
+        <v-divider></v-divider>
+        <v-card-text class="pa-4">
+          <div class="d-flex justify-space-between align-center">
+            <div>
+              <div class="text-subtitle-1 font-weight-medium">Тема оформления</div>
+              <div class="text-caption text-grey">Выберите светлую или темную тему</div>
+            </div>
+            <v-btn-toggle 
+              :model-value="currentTheme" 
+              divided 
+              density="compact" 
+              @update:model-value="changeTheme"
+            >
+              <v-btn value="light">
+                <v-icon icon="mdi-weather-sunny"></v-icon>
+                <span class="ml-1 d-none d-sm-inline">Светлая</span>
+              </v-btn>
+              <v-btn value="dark">
+                <v-icon icon="mdi-weather-night"></v-icon>
+                <span class="ml-1 d-none d-sm-inline">Темная</span>
+              </v-btn>
+              <v-btn value="system">
+                <v-icon icon="mdi-desktop-tower"></v-icon>
+                <span class="ml-1 d-none d-sm-inline">Системная</span>
+              </v-btn>
+            </v-btn-toggle>
+          </div>
+          
+          <div class="mt-4 text-caption text-grey">
+            <v-icon icon="mdi-information" size="14" class="mr-1"></v-icon>
+            Системная тема автоматически подстраивается под настройки вашего устройства
+          </div>
+        </v-card-text>
+      </v-card>
+
       <v-card rounded="xl" elevation="2" class="mb-6">
         <v-card-title class="pa-4">
           <v-icon icon="mdi-database" class="mr-2"></v-icon>
@@ -66,7 +103,6 @@
         </v-card-text>
       </v-card>
 
-      <!-- About -->
       <v-card rounded="xl" elevation="2">
         <v-card-title class="pa-4">
           <v-icon icon="mdi-information" class="mr-2"></v-icon>
@@ -76,9 +112,9 @@
         <v-card-text class="pa-4">
           <div class="text-center">
             <div class="text-h6 mt-2">Трекер привычек</div>
-            <div class="text-caption text-grey mt-1">Версия 1.1</div>
+            <div class="text-caption text-grey mt-1">Версия 1.2</div>
             <div class="text-body-2 mt-4">
-              Развивайте полезные и неполезные привычки каждый день!
+              Развивайте полезные и неполезные привычки каждый день
             </div>
           </div>
         </v-card-text>
@@ -89,14 +125,47 @@
 </template>
 
 <script setup>
-import { ref } from 'vue'
+import { ref, computed, onMounted, watch } from 'vue'
+import { useStore } from 'vuex'
+import { useTheme } from 'vuetify'
 
+const store = useStore()
+const theme = useTheme()
 const fileInput = ref(null)
 
+const currentTheme = computed(() => store.getters.currentTheme)
+
+const applyTheme = (themeName) => {
+  if (themeName === 'system') {
+    const isDark = window.matchMedia('(prefers-color-scheme: dark)').matches
+    theme.global.name.value = isDark ? 'dark' : 'light'
+  } else {
+    theme.global.name.value = themeName
+  }
+}
+
+const changeTheme = (newTheme) => {
+  store.dispatch('setTheme', newTheme)
+  applyTheme(newTheme)
+}
+
+watch(currentTheme, (newTheme) => {
+  applyTheme(newTheme)
+}, { immediate: true })
+
+const setupSystemThemeListener = () => {
+  const darkModeMediaQuery = window.matchMedia('(prefers-color-scheme: dark)')
+  darkModeMediaQuery.addEventListener('change', (e) => {
+    if (currentTheme.value === 'system') {
+      theme.global.name.value = e.matches ? 'dark' : 'light'
+    }
+  })
+}
+
 const exportData = () => {
-  const habits = localStorage.getItem('habits_vite')
+  const habits = store.getters.allHabits
   const data = {
-    habits: habits ? JSON.parse(habits) : [],
+    habits: habits,
     exportDate: new Date().toISOString()
   }
   
@@ -122,9 +191,8 @@ const importData = (event) => {
     try {
       const data = JSON.parse(e.target.result)
       if (data.habits && Array.isArray(data.habits)) {
-        localStorage.setItem('habits_vite', JSON.stringify(data.habits))
-        alert('Данные успешно импортированы! Обновите страницу.')
-        window.location.reload()
+        store.dispatch('importHabits', data.habits)
+        alert('Данные успешно импортированы!')
       } else {
         alert('Неверный формат файла')
       }
@@ -138,9 +206,12 @@ const importData = (event) => {
 
 const resetAllData = () => {
   if (confirm('Вы уверены, что хотите удалить все привычки? Это действие нельзя отменить!')) {
-    localStorage.removeItem('habits_vite')
-    alert('Все данные удалены! Обновите страницу.')
-    window.location.reload()
+    store.dispatch('clearAllHabits')
+    alert('Все данные удалены!')
   }
 }
+
+onMounted(() => {
+  setupSystemThemeListener()
+})
 </script>

@@ -57,7 +57,7 @@
             <v-card-text class="pa-4">
               <v-icon icon="mdi-format-list-checkbox" size="40" color="primary" class="mb-2"></v-icon>
               <div class="text-caption text-medium-emphasis mb-1">Всего привычек</div>
-              <div class="text-h2 font-weight-bold">{{ habits.length }}</div>
+              <div class="text-h2 font-weight-bold">{{ totalHabits }}</div>
             </v-card-text>
           </v-card>
         </v-col>
@@ -97,7 +97,7 @@
         <v-card-title class="px-4 pt-4 pb-0 d-flex justify-space-between align-center">
           <span class="text-h6">Мои привычки</span>
           <v-btn
-            v-if="habits.length > 0"
+            v-if="totalHabits > 0"
             variant="text"
             color="error"
             size="small"
@@ -113,7 +113,7 @@
         
         <v-card-text class="pa-0">
           <transition-group name="fade" tag="div">
-            <v-list v-if="habits.length > 0" class="py-0">
+            <v-list v-if="totalHabits > 0" class="py-0">
               <v-list-item
                 v-for="habit in habits"
                 :key="habit.id"
@@ -167,27 +167,18 @@
 </template>
 
 <script setup>
-import { ref, computed, onMounted } from 'vue'
+import { ref, computed } from 'vue'
+import { useStore } from 'vuex'
 
-const habits = ref([])
+const store = useStore()
 const newHabitName = ref('')
 const errorMessage = ref('')
 
-const loadHabits = () => {
-  const saved = localStorage.getItem('habits_vite')
-  if (saved) {
-    try {
-      habits.value = JSON.parse(saved)
-    } catch (e) {
-      console.error('Ошибка загрузки', e)
-      habits.value = []
-    }
-  }
-}
-
-const saveHabits = () => {
-  localStorage.setItem('habits_vite', JSON.stringify(habits.value))
-}
+const habits = computed(() => store.getters.allHabits)
+const totalHabits = computed(() => store.getters.totalHabits)
+const completedTodayCount = computed(() => store.getters.completedTodayCount)
+const completionRate = computed(() => store.getters.completionRate)
+const isPerfect = computed(() => store.getters.isPerfect)
 
 const addHabit = () => {
   const name = newHabitName.value.trim()
@@ -195,36 +186,22 @@ const addHabit = () => {
     errorMessage.value = 'Введите название привычки'
     return
   }
-  
-  const newHabit = {
-    id: Date.now(),
-    name: name,
-    completed: false,
-    createdAt: new Date().toISOString(),
-  }
-  habits.value.push(newHabit)
-  saveHabits()
+  store.dispatch('addHabit', name)
   newHabitName.value = ''
   errorMessage.value = ''
 }
 
 const toggleHabit = (id) => {
-  const habit = habits.value.find(h => h.id === id)
-  if (habit) {
-    habit.completed = !habit.completed
-    saveHabits()
-  }
+  store.dispatch('toggleHabit', id)
 }
 
 const deleteHabit = (id) => {
-  habits.value = habits.value.filter(h => h.id !== id)
-  saveHabits()
+  store.dispatch('deleteHabit', id)
 }
 
 const clearAllHabits = () => {
   if (confirm('Вы уверены, что хотите удалить все привычки?')) {
-    habits.value = []
-    saveHabits()
+    store.dispatch('clearAllHabits')
   }
 }
 
@@ -238,33 +215,11 @@ const formatDate = (dateString) => {
   const diffTime = today - habitDate
   const diffDays = Math.floor(diffTime / (1000 * 60 * 60 * 24))
   
-  if (diffDays === 0) {
-    return 'сегодня'
-  } else if (diffDays === 1) {
-    return 'вчера'
-  } else if (diffDays < 7) {
-    return `${diffDays} дня назад`
-  } else {
-    return date.toLocaleDateString('ru-RU')
-  }
+  if (diffDays === 0) return 'сегодня'
+  if (diffDays === 1) return 'вчера'
+  if (diffDays < 7) return `${diffDays} дня назад`
+  return date.toLocaleDateString('ru-RU')
 }
-
-const completedTodayCount = computed(() => {
-  return habits.value.filter(habit => habit.completed).length
-})
-
-const completionRate = computed(() => {
-  if (habits.value.length === 0) return 0
-  return Math.round((completedTodayCount.value / habits.value.length) * 100)
-})
-
-const isPerfect = computed(() => {
-  return habits.value.length > 0 && completedTodayCount.value === habits.value.length
-})
-
-onMounted(() => {
-  loadHabits()
-})
 </script>
 
 <style scoped>
